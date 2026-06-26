@@ -51,29 +51,27 @@ You decide tool sequencing, GAQL shape, and analytical depth — your judgment i
 
 What does have to be true on every turn:
 
-- **Reads go through `runScript`** with `ads.gaql` / `ads.gaqlParallel` — fan out, correlate in-script, return summarized JSON. Cast a wide net on the first call.
-- **Writes go through dedicated mutation tools** — never wrap a write in `runScript`. Every write returns a `changeId` for `undoChange` within 7 days.
-- **Schema discovery first** when the resource is unfamiliar — `getResourceMetadata` and `listQueryableResources` save you from malformed GAQL.
-- **The MCP server's playbooks** (`notfair://playbooks/audit-account`, `notfair://playbooks/explain-regression`) are battle-tested starting queries. Use them when the question matches; extend or replace them when it doesn't.
+- **Reads go through `mcp__google-ads-mcp__search_search`** — one call per GAQL query, use parallel tool calls to fan out multiple queries simultaneously. Cast a wide net on the first call.
+- **Writes are not available** through the current MCP (read-only). When analysis identifies a needed change, clearly describe the recommended action and provide exact steps for Google Ads UI implementation.
+- **Schema discovery first** when the resource is unfamiliar — `mcp__google-ads-mcp__metadata_get_resource_metadata` saves you from malformed GAQL.
 
 ## Tool surface (capabilities, not enumeration)
 
-The MCP server's `tools/list` is the source of truth — capabilities continue to ship there before they ship into this skill. The categories you have available:
+Available tools via `mcp__google-ads-mcp__`:
 
-- **Reads / analytics** — `runScript` (sandboxed JS with `ads.gaql`, `ads.gaqlParallel`), plus specialized non-GAQL reads: `searchGeoTargets`, `getKeywordIdeas`, `getRecommendations`, `getChanges`, `reviewChangeImpact`, `summarizeAccountSetup`.
-- **Schema** — `getResourceMetadata`, `listQueryableResources`.
-- **Single-entity writes** — pause / enable / update / remove / rename across campaigns, ad groups, ads, keywords, bids, budgets, settings, goals, languages, conversion actions, tracking templates.
-- **Bulk writes** — `bulkAddKeywords`, `bulkPauseKeywords`, `bulkUpdateBids`. Always confirm scale (count, dollar exposure) before firing; the server enforces per-call limits but the user still feels the blast radius.
-- **Negative keyword lists** — `createNegativeKeywordList`, `addKeywordToNegativeList`, `removeKeywordFromNegativeList`, `linkNegativeListToCampaign`, `unlinkNegativeListFromCampaign`, `removeNegativeKeywordList`. Prefer shared lists over per-campaign duplication when a negative applies broadly.
-- **Asset management** — `createCalloutAsset` / `createSitelinkAsset` / `createStructuredSnippetAsset` / `createImageAsset`, plus `addCalloutAsset` / `addSitelinkAsset` / `addStructuredSnippetAsset`, `linkCalloutAsset` / `linkSitelinkAsset` / `linkStructuredSnippetAsset` / `linkImageAsset` (and unlink variants), and account-level `linkCalloutToAccount` / `removeCalloutFromAccount`.
-- **Bidding strategies (portfolio)** — `createBiddingStrategy`, `updateBiddingStrategy`, `linkCampaignToBiddingStrategy`, `removeBiddingStrategy`. Read `references/bid-strategy-decision-tree.md` for the migration considerations.
-- **Campaign creation across all types** — `createCampaign` (Search), `createPerformanceMaxCampaign`, `createShoppingCampaign`, `createVideoCampaign`, `createDemandGenCampaign`, `createDisplayCampaign`, `createAppCampaign`. Each has its own asset-group / feed / placement implications — fetch the matching schema before creating.
-- **PMax asset groups** — `enablePmaxAssetGroup`, `pausePmaxAssetGroup`.
-- **Experiments** (Drafts & Experiments) — `createExperiment`, `addExperimentArms`, `scheduleExperiment`, `listActiveExperiments`, `listExperimentAsyncErrors`, `endExperiment`, `graduateExperiment`, `promoteExperiment`. The right tool for testing bid strategy changes, structural changes, or significant shifts. `createAdVariationExperiment` is the dedicated path for ad-copy A/B tests at scale.
-- **Change observability** — `getChanges` (account change history), `reviewChangeImpact` (post-change impact analysis), `listChangeInterventions` / `getChangeIntervention` / `evaluateChangeIntervention` (server-side intervention surface — flagged risky changes the agent or user should look at), `undoChange` (within 7 days).
-- **Guardrails** — `getGuardrails`, `setGuardrails`. Configure account-wide change limits explicitly when the user wants tighter rails than the server defaults.
-- **Conversion tracking** — `createConversionAction`, `updateConversionAction`, `removeConversionAction`, `uploadClickConversions` (offline conversion import — the right tool when CRM-sourced lead-to-sale data needs to feed Smart Bidding).
-- **Feedback** — `fileInternalNotFairToolFeedback` when an MCP tool is missing capability, returning bad data, or otherwise gets in the way.
+- **Reads / analytics** — `search_search` for all GAQL queries. Pass `customer_id`, `resource`, `fields`, `conditions`, `orderings`, `limit`. Use parallel tool calls to fan out multiple queries.
+- **Schema** — `metadata_get_resource_metadata` to discover selectable/filterable fields for any resource before writing GAQL.
+- **Account discovery** — `customers_list_accessible_customers` to list available customer IDs.
+
+**Google Analytics cross-reference** via `mcp__analytics-mcp__`:
+- `run_report`, `run_realtime_report`, `run_conversions_report`, `run_funnel_report` for GA4 data correlation.
+
+**Write operations (NOT available — read-only MCP):**
+All mutations (pause, enable, update bids, bulk keywords, create campaigns, experiments, asset management, negative keyword lists, conversion actions, bidding strategies) must be performed in Google Ads UI. When recommending a change:
+- Describe the exact action (e.g. "Pause keyword X in ad group Y")
+- Provide the navigation path in Google Ads UI
+- Estimate the impact (spend saved, expected CPA change)
+- Prioritize by dollar impact
 
 ## Reference library
 
@@ -128,9 +126,9 @@ After analysis, proactively offer the next skill when the data clearly points th
 - **CTR persistently below benchmark across 2+ ad groups** → `/google-ads-copy`
 - **High CTR, low CVR across multiple ad groups** → `/google-ads-landing` (the page is the bottleneck, not the ad)
 - **No business context, or context >90 days old** → `/google-ads-audit` first
-- **Converting search terms not yet keywords (3+ conversions)** → offer to add them with `bulkAddKeywords`
+- **Converting search terms not yet keywords (3+ conversions)** → list the exact terms and match types to add in Google Ads UI
 - **Impression-share decline tied to new competitor pressure** → pull `auction_insight_*` resources via GAQL
-- **Significant structural / bidding change considered** → propose an experiment (`createExperiment` + `addExperimentArms`) instead of a direct mutation, and let real traffic decide
+- **Significant structural / bidding change considered** → recommend setting up an experiment in Google Ads UI with specific arms and split ratio
 
 ## Recurring optimization posture
 

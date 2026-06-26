@@ -15,14 +15,14 @@ Every daily operator pass must:
 
 ## Data to pull
 
-Prefer one `runScript` with `ads.gaqlParallel`:
+Use parallel `search_search` calls:
 
-- Account setup / conversion actions via `summarizeAccountSetup` or GAQL.
+- Account setup / conversion actions via GAQL (`conversion_action` resource).
 - Campaign metrics for yesterday, last 7 days, and last 30 days when volume is low.
 - Keyword and search-term metrics for the active scope.
 - Impression-share fields for Search campaigns: budget lost vs rank lost.
 - Network/device/date segmentation when CPA/CVR shifted.
-- Recent change events or NotFair `getChanges` when explaining a regression.
+- Recent change events via GAQL (`change_event` resource) when explaining a regression.
 - Active experiments/interventions when available.
 
 ## Output shape

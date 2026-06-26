@@ -36,14 +36,14 @@ Ad strength optimizes for Google's diversity goals, not your conversion rate. Th
 
 ## Pulling what to write from
 
-Copy must be grounded in what already converts. One `runScript` with `ads.gaqlParallel` covers almost any copy job — fan out:
+Copy must be grounded in what already converts. Use parallel `mcp__google-ads-mcp__search_search` calls to pull:
 
 - `ad_group_ad` — current headlines, descriptions, ad-strength, per-ad clicks/CTR/conversions (the baseline to beat)
 - `keyword_view` — what's converting and which QS components are weak
 - `search_term_view` — the actual phrases customers are typing (the single best language source)
 - `campaign` — the CTR/CVR benchmark each variant has to clear
 
-For brand-wide rewrites, correlate everything in one pass. For a single ad group, scope each query with `WHERE ad_group.id = …`. Layer in seasonality and keyword-landscape context from `business-context.json`.
+For brand-wide rewrites, correlate everything across queries. For a single ad group, scope each query with a condition on `ad_group.id`. Layer in seasonality and keyword-landscape context from `business-context.json`.
 
 If the user has a CRM or lead-outcome database with the language customers actually use, mine that — customer language beats marketing language every time.
 
@@ -61,11 +61,13 @@ Google RSA: up to **15 headlines (30 chars max)** and **4 descriptions (90 chars
 
 ## A/B testing — use the experiments framework
 
-When the user wants to test, use the MCP server's experiment tooling rather than the old "deploy two paused ads side by side" pattern:
+When the user wants to test:
 
-- **Ad-copy A/B** — `createAdVariationExperiment` is the dedicated tool for variation testing at the ad level. It manages the split, the lift comparison, and the read-back.
-- **Larger creative shifts** (different angle, different persona target, different LP destination) — `createExperiment` + `addExperimentArms` + `scheduleExperiment`. Monitor with `listActiveExperiments` and `listExperimentAsyncErrors`. Decide endgame with `endExperiment`, `graduateExperiment`, or `promoteExperiment`.
-- **Single ad-group, two variants, no traffic split** — paused-then-enabled twin ads in the same ad group is still acceptable for low-stakes copy iteration, but it has no statistical engine behind it. Prefer the experiment path when the decision matters.
+- **Ad-copy A/B** — currently requires manual setup in Google Ads UI (Experiments → Ad variation). Describe the exact variation to create.
+- **Larger creative shifts** (different angle, different persona target, different LP destination) — recommend setting up a Campaign Experiment in Google Ads UI. Specify the exact arms and split ratio.
+- **Single ad-group, two variants, no traffic split** — paused-then-enabled twin ads in the same ad group is acceptable for low-stakes copy iteration, but it has no statistical engine behind it. Prefer the experiment path when the decision matters.
+
+**Note:** Write operations are not available through the current MCP. All ad creation and experiment setup must be done through Google Ads UI. Provide exact copy, character counts, and pin positions so the user can implement directly.
 
 Each variant must test a **meaningfully different angle** — not word swaps. "Trust & Expertise" vs. "Speed & Convenience" vs. "Price & Value" is a real test; "Call Today" vs. "Call Now" is noise.
 
@@ -78,7 +80,6 @@ After a winner: pause the loser, then iterate against the winner. Never stop tes
 ## Operating principles
 
 1. **Business context is non-negotiable.** No `business-context.json` / `personas` → recommend `/google-ads-audit` before writing.
-2. **Confirm before deploying.** Show the exact copy, character counts per asset, and pin positions. Get a yes, then push.
-3. **Every write is undoable for 7 days** via `undoChange` (assuming the entity hasn't been modified since).
-4. **Differentiate, don't imitate.** Generic copy that could belong to any competitor is a wasted ad slot.
-5. **Defer to `/google-ads`** for bid / budget / keyword work — this skill writes copy and runs creative experiments only.
+2. **Show the exact copy.** Present character counts per asset and pin positions so the user can implement in Google Ads UI.
+3. **Differentiate, don't imitate.** Generic copy that could belong to any competitor is a wasted ad slot.
+4. **Defer to `/google-ads`** for bid / budget / keyword work — this skill writes copy and runs creative experiments only.

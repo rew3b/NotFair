@@ -1,18 +1,15 @@
 {
-  "name": "notfair",
-  "version": "0.25.6",
-  "description": "The official Google Ads + Meta Ads + SEO + GEO plugin from NotFair. SEO analysis, Google Ads management, Meta (Facebook + Instagram) Ads management, keyword research, content optimization, schema markup tools, broken link checker, single-page deep audit, and Generative Engine Optimization (GEO) for AI search engines — powered by Google Search Console, Google Ads, and Meta Marketing APIs.",
+  "name": "smarti-ads-seo",
+  "version": "1.0.0",
+  "description": "Google Ads analysis + SEO skills. Fork of NotFair, adapted to use own MCP servers (google-ads-mcp, analytics-mcp). No external dependencies on notfair.co.",
   "author": {
-    "name": "NotFair",
-    "url": "https://notfair.co"
+    "name": "rew3b"
   },
   "skills": [
     "./google-ads/manage",
     "./google-ads/audit",
     "./google-ads/copy",
     "./google-ads/landing",
-    "./meta-ads/manage",
-    "./meta-ads/audit",
     "./seo/seo-analysis",
     "./seo/content-writer",
     "./seo/content-planner",
@@ -22,8 +19,6 @@
     "./seo/setup-cms",
     "./seo/seo-page",
     "./seo/broken-link-checker",
-    "./seo/geo-optimizer",
-    "./notfair-upgrade-skill",
-    "./gemini"
+    "./seo/geo-optimizer"
   ]
 }

@@ -12,7 +12,7 @@ Use for: "check today's keyword", "what spent today", "overview and proposal", s
 
 ### Pull once
 
-Use one `runScript` / `gaqlParallel` pass. Include:
+Use parallel `search_search` calls. Include:
 
 - Campaign metrics for today, yesterday, 7d, and 30d.
 - Keyword metrics for the active/recent day.

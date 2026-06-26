@@ -34,7 +34,7 @@ Read `../shared/policy-registry.json`. For each entry where `last_verified + sta
 
 ## Phase 1 — Pull the audit dataset
 
-Use a single `runScript` call with `ads.gaqlParallel` to fan out the queries an audit needs. The server's `notfair://playbooks/audit-account` resource has a battle-tested baseline; extend it with what your specific question needs.
+Use parallel `mcp__google-ads-mcp__search_search` calls to fan out the queries an audit needs.
 
 You decide the exact GAQL shape, but a defensible audit needs to see, at minimum:
 
@@ -50,9 +50,9 @@ You decide the exact GAQL shape, but a defensible audit needs to see, at minimum
 - Geo targeting (`campaign_criterion` LOCATION + PROXIMITY)
 - Recent change events (`change_event`, last 30 days) — for explaining regressions
 
-Aggregate inside the script. Return summarized JSON, not raw rows. The agent narrates; the script does the math.
+Aggregate and correlate across query results. The agent narrates and does the analysis.
 
-`getRecommendations` and `summarizeAccountSetup` are useful cross-checks against Google's own and the server's structural views — call them as a separate tool turn after the runScript pass when comparison would sharpen the report.
+Use `mcp__google-ads-mcp__metadata_get_resource_metadata` for schema discovery when unsure about available fields for a resource.
 
 If a critical query errors out (auth, schema), surface the error and stop — don't fall back to a degraded audit.
 
@@ -114,9 +114,7 @@ Discover 2–3 personas from search terms, top keywords, ad-group themes, landin
 
 Structure: pulse metrics (3 lines, each with number + top contributor + fix pointer) → per-area findings (only those that surfaced something material) → Quick Wins section (per the rules in `references/account-health-scoring.md`). Cap at ~80 lines. Every claim cites a specific entity, number, and window.
 
-End with a single closing line after the handoff to `/google-ads`:
-
-> *Your audit history is saved to your NotFair account — view it at https://notfair.co.*
+End with the handoff to `/google-ads`.
 
 ## Guardrails
 
